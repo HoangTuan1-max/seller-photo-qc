@@ -2,7 +2,7 @@
 
 ## Deploy và thử demo
 
-Giải nén gói lát 6 rồi chạy `bash tools/run-sydney.sh` từ thư mục vừa giải nén. Nhập email nhận cảnh báo SNS khi script hỏi, rồi xác nhận deploy. Dùng lại địa chỉ đã đăng ký nếu cập nhật stack sau này. Script cập nhật stack `spqc`, in `WebUrl` và `UserPoolId`, kiểm cấu hình giám sát rồi kiểm luồng tải ảnh với một tài khoản Cognito tạm. Bài thử kiểm ảnh mới gọi Rekognition, ảnh trùng lấy từ cache và bản JPEG sửa tải được bằng URL ký. Dòng `PASS xử lý ảnh` xuất hiện sau khi tài khoản tạm đã được dọn.
+Lấy mã nguồn bằng Git theo README hoặc giải nén gói triển khai, rồi chạy `bash tools/run-sydney.sh` từ thư mục chứa `template.yaml`. Nhập email nhận cảnh báo SNS khi script hỏi, rồi xác nhận deploy. Dùng lại địa chỉ đã đăng ký nếu cập nhật stack sau này. Script cập nhật stack `spqc`, in `WebUrl` và `UserPoolId`, kiểm cấu hình giám sát rồi kiểm luồng tải ảnh với một tài khoản Cognito tạm. Bài thử kiểm ảnh mới gọi Rekognition, ảnh trùng lấy từ cache và bản JPEG sửa tải được bằng URL ký. Dòng `PASS xử lý ảnh` xuất hiện sau khi tài khoản tạm đã được dọn.
 
 Người dùng mới bấm **Tạo tài khoản miễn phí** trên web, nhập email và mật khẩu ở trang Cognito, rồi xác minh email bằng mã Cognito gửi. Tài khoản đã có tiếp tục dùng **Đăng nhập**.
 
