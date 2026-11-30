@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#131313">
+  <title>Seller Photo QC</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="Trang chủ Seller Photo QC">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>
+        </span>
+        <span class="brand-text">Seller Photo QC</span>
+      </a>
+      <button class="button ghost" type="button" id="sign-out" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>
+        Đăng xuất
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap" id="main" tabindex="-1">
+    <p class="notice error" id="error" role="alert" hidden></p>
+    <p class="notice" id="boot" role="status">Đang tải cấu hình…</p>
+
+    <!-- Màn hình 1: đăng nhập -->
+    <section class="login" id="login" aria-labelledby="login-title" hidden>
+      <h1 id="login-title" class="enter">Kiểm ảnh trước,<br> <mark>đăng bán</mark> sau.</h1>
+      <div class="login-copy">
+        <p class="lead enter">Tải tối đa 9 ảnh của một sản phẩm Shopee. Hệ thống soi từng ảnh theo 13 quy tắc và chỉ rõ lỗi nằm ở đâu, kèm nguồn quy định.</p>
+        <div class="auth-actions enter">
+          <button class="button primary large" type="button" id="sign-in">Đăng nhập</button>
+          <button class="button secondary large" type="button" id="sign-up">Tạo tài khoản miễn phí</button>
+        </div>
+        <ul class="facts enter" aria-label="Thông tin chính">
+          <li><strong>13</strong>quy tắc Shopee</li>
+          <li><strong>9</strong>ảnh mỗi lô</li>
+          <li><strong>1 ngày</strong>ảnh gốc tự xóa</li>
+        </ul>
+      </div>
+
+      <!-- Ảnh minh họa trước / sau, vẽ bằng SVG ngay trong trang (CSP chỉ cho tài nguyên nội bộ) -->
+      <div class="duo" role="img" aria-label="Ví dụ minh họa: ảnh trước có 3 lỗi là số điện thoại chèn trên ảnh, nền rối và sản phẩm quá nhỏ; sau khi người bán sửa theo gợi ý, ảnh đạt.">
+        <div class="shot-card before">
+          <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false"><defs><linearGradient id="sb-glass" x1="0" x2="1"><stop offset="0" stop-color="#6b3510"/><stop offset=".45" stop-color="#cf914c"/><stop offset="1" stop-color="#5e2e0d"/></linearGradient><pattern id="sb-tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#6f8a5a"/><path d="M0 40L40 0M-10 10L10-10M30 50L50 30" stroke="#a9b98a" stroke-width="7"/></pattern><pattern id="sb-wood" width="400" height="18" patternUnits="userSpaceOnUse"><rect width="400" height="18" fill="#7b4a22"/><rect y="14" width="400" height="4" fill="#5b3416"/></pattern></defs><rect width="400" height="400" fill="url(#sb-tile)"/><rect y="270" width="400" height="130" fill="url(#sb-wood)"/><rect x="262" y="196" width="78" height="92" rx="10" fill="#e9e1d3"/><path d="M340 214c26 0 26 52 0 52" stroke="#e9e1d3" stroke-width="11" fill="none"/><rect x="34" y="236" width="70" height="40" rx="6" fill="#2b2b2b" transform="rotate(-14 69 256)"/><g transform="translate(10 126) scale(.56) rotate(-9 200 220)"><rect x="140" y="150" width="120" height="200" rx="24" fill="url(#sb-glass)"/><rect x="180" y="120" width="40" height="36" rx="6" fill="#5a2c0c"/><rect x="168" y="108" width="64" height="16" rx="5" fill="#1d1d1f"/><rect x="176" y="72" width="48" height="40" rx="9" fill="#1d1d1f"/><rect x="216" y="78" width="50" height="13" rx="6.5" fill="#1d1d1f"/><rect x="156" y="208" width="88" height="100" rx="9" fill="#f6f0e6"/><circle cx="200" cy="232" r="9" fill="#c98a45"/><rect x="170" y="250" width="60" height="8" rx="4" fill="#3b2a1a"/><rect x="176" y="266" width="48" height="5" rx="2.5" fill="#9a8670"/><rect x="182" y="278" width="36" height="5" rx="2.5" fill="#9a8670"/><rect x="150" y="164" width="11" height="172" rx="5.5" fill="#fff" opacity=".28"/></g><rect width="400" height="400" fill="#000" opacity=".2"/><g transform="rotate(-10 78 52)" font-family="Arial Black,Arial,sans-serif" font-weight="900" text-anchor="middle" fill="#c1121f"><circle cx="78" cy="52" r="44" fill="#ffd400"/><text x="78" y="47" font-size="20">SALE</text><text x="78" y="70" font-size="22">50%</text></g><rect x="14" y="334" width="236" height="44" rx="6" fill="#c1121f"/><text x="132" y="364" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="22" fill="#fff">Zalo 0909 xxx xxx</text><g font-family="Arial,sans-serif" font-weight="700" font-size="17" text-anchor="middle"><circle cx="262" cy="330" r="15" fill="#fff"/><text x="262" y="336" fill="#c1121f">1</text><circle cx="178" cy="38" r="15" fill="#fff"/><text x="178" y="44" fill="#c1121f">2</text><circle cx="172" cy="150" r="15" fill="#fff"/><text x="172" y="156" fill="#c1121f">3</text></g></svg>
+          <p class="shot-title">Trước <small>ảnh bìa</small></p>
+          <ul class="tags"><li>R09 số điện thoại</li><li>R07 nền rối</li><li>R08 sản phẩm nhỏ</li></ul>
+          <span class="sticker">3 LỖI</span>
+        </div>
+        <svg class="duo-arrow" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 60C40 6 100 4 138 34"/><path d="M118 36l20-2-4-20"/></svg>
+        <div class="shot-card after">
+          <svg viewBox="0 0 400 400" aria-hidden="true" focusable="false"><defs><linearGradient id="sa-glass" x1="0" x2="1"><stop offset="0" stop-color="#6b3510"/><stop offset=".45" stop-color="#cf914c"/><stop offset="1" stop-color="#5e2e0d"/></linearGradient><radialGradient id="sa-floor" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="sa-white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efefec"/></linearGradient></defs><rect width="400" height="400" fill="url(#sa-white)"/><ellipse cx="200" cy="352" rx="96" ry="13" fill="url(#sa-floor)"/><rect x="140" y="150" width="120" height="200" rx="24" fill="url(#sa-glass)"/><rect x="180" y="120" width="40" height="36" rx="6" fill="#5a2c0c"/><rect x="168" y="108" width="64" height="16" rx="5" fill="#1d1d1f"/><rect x="176" y="72" width="48" height="40" rx="9" fill="#1d1d1f"/><rect x="216" y="78" width="50" height="13" rx="6.5" fill="#1d1d1f"/><rect x="156" y="208" width="88" height="100" rx="9" fill="#f6f0e6"/><circle cx="200" cy="232" r="9" fill="#c98a45"/><rect x="170" y="250" width="60" height="8" rx="4" fill="#3b2a1a"/><rect x="176" y="266" width="48" height="5" rx="2.5" fill="#9a8670"/><rect x="182" y="278" width="36" height="5" rx="2.5" fill="#9a8670"/><rect x="150" y="164" width="11" height="172" rx="5.5" fill="#fff" opacity=".28"/></svg>
+          <p class="shot-title">Sau khi bạn sửa <small>kiểm lại</small></p>
+          <ul class="tags"><li>Nền trắng</li><li>Vuông 1:1</li><li>69% khung</li></ul>
+          <span class="sticker">ĐẠT</span>
+        </div>
+        <p class="duo-note">Ảnh minh họa. Web có thể sửa khung và xóa GPS. Bạn xử lý chữ chèn hoặc chụp lại theo lời khuyên.</p>
+      </div>
+    </section>
+
+    <!-- Màn hình 2: chọn ảnh -->
+    <section id="selection" aria-labelledby="selection-title" hidden>
+      <div class="page-heading">
+        <p class="eyebrow">Bước 1 / 2</p>
+        <h1 id="selection-title">Chọn ảnh sản phẩm</h1>
+        <p>Chọn ảnh của cùng một sản phẩm. Có thể chọn nhiều lần, tối đa 9 ảnh.</p>
+      </div>
+      <form id="session-form" class="selection-grid">
+        <div class="panel">
+          <label class="dropzone" id="dropzone" for="photos">
+            <input id="photos" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" multiple>
+            <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg></span>
+            <strong>Bấm để chọn ảnh hoặc kéo thả vào đây</strong>
+            <span class="dropzone-hint">JPEG hoặc PNG · tối đa 5 MB mỗi ảnh · chọn thêm nhiều lần được</span>
+          </label>
+          <fieldset id="cover-field" hidden>
+            <legend>Chọn ảnh bìa <span class="legend-note">(ảnh bìa phải vuông 1:1, nên nền trắng)</span></legend>
+            <p class="photo-count" id="photo-count" aria-live="polite"></p>
+            <div class="thumbnails" id="thumbnails"></div>
+          </fieldset>
+        </div>
+        <aside class="panel options">
+          <h2>Thông tin kiểm tra</h2>
+          <label for="category">Ngành hàng</label>
+          <select id="category">
+            <option value="general">Ngành hàng chung</option>
+            <option value="fashion">Thời trang</option>
+          </select>
+          <label for="ratio">Tỉ lệ các ảnh còn lại</label>
+          <select id="ratio">
+            <option value="1:1">1:1 · Vuông</option>
+            <option value="3:4">3:4 · Dọc (hợp quần áo)</option>
+          </select>
+          <p class="hint">Ảnh bìa luôn được kiểm theo tỉ lệ 1:1.</p>
+          <button id="submit" class="button primary large" type="submit" disabled>
+            Kiểm tra ảnh
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+          </button>
+        </aside>
+      </form>
+
+      <!-- Lô đã kiểm: lưu trên trình duyệt này, bấm để mở lại kết quả (7 ngày) -->
+      <section class="panel history" id="history" aria-labelledby="history-title" hidden>
+        <div class="history-head">
+          <h2 id="history-title">Lô đã kiểm</h2>
+          <p class="hint">Bấm vào một lô để xem lại kết quả. Kết quả giữ 7 ngày, danh sách lưu trên trình duyệt này.</p>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+      </section>
+    </section>
+
+    <!-- Màn hình 3: kết quả -->
+    <section id="results" aria-labelledby="results-title" hidden>
+      <div class="page-heading results-heading">
+        <div>
+          <p class="eyebrow">Bước 2 / 2</p>
+          <h1 id="results-title" tabindex="-1">Kết quả kiểm ảnh</h1>
+          <p>“Đạt” nghĩa là đạt checklist rút từ tài liệu Shopee, không phải Shopee đã duyệt.</p>
+        </div>
+        <div class="batch-tools">
+          <button class="button secondary" type="button" id="switch-batch" aria-haspopup="dialog">Đổi lô</button>
+          <button class="button secondary" type="button" id="new-session">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Kiểm tra lô mới
+          </button>
+        </div>
+      </div>
+      <div class="panel progress-panel">
+        <div class="current-batch">
+          <strong id="current-batch-name"></strong>
+          <button class="button secondary photo-pencil" type="button" id="rename-batch" title="Đổi tên lô"
+            aria-label="Đổi tên lô" aria-haspopup="dialog" hidden>✎</button>
+        </div>
+        <div class="progress-heading">
+          <h2 id="progress-label">Đang xử lý ảnh</h2>
+          <span id="progress-count"></span>
+        </div>
+        <progress id="progress" aria-labelledby="progress-label" value="0" max="1"></progress>
+        <div class="summary" id="summary" aria-label="Tóm tắt kết quả"></div>
+        <p id="progress-message" class="hint" role="status" aria-live="polite"></p>
+        <p id="repair-summary" class="hint" hidden></p>
+        <p id="cover-removed" class="hint" hidden>Ảnh bìa đã bị xóa. Tạo lô mới để kiểm một ảnh bìa khác.</p>
+        <div id="pending-photo-deletes" class="pending-photo-deletes" hidden></div>
+        <p id="upload-errors" class="notice error" role="alert" hidden></p>
+        <button type="button" class="button secondary" id="refresh" hidden>Cập nhật kết quả</button>
+      </div>
+      <section class="panel batch-panel" id="batch-panel" aria-labelledby="batch-title" hidden>
+        <h2 id="batch-title">Kiểm tra cả lô</h2>
+        <div id="batch-findings"></div>
+      </section>
+      <div id="image-results" class="result-grid"></div>
+    </section>
+  </main>
+
+  <dialog class="repair-dialog" id="repair-dialog" aria-labelledby="repair-title">
+    <header class="repair-dialog-header">
+      <div>
+        <h2 id="repair-title">Xem ảnh đã sửa</h2>
+        <p class="hint" id="repair-filename"></p>
+      </div>
+      <form method="dialog"><button class="button secondary" type="submit" autofocus>Đóng</button></form>
+    </header>
+    <div class="repair-comparison" id="repair-comparison">
+      <figure id="repair-original" hidden>
+        <figcaption id="repair-original-label">Ảnh gốc</figcaption>
+        <img id="repair-original-image" alt="Ảnh sản phẩm trước khi sửa" referrerpolicy="no-referrer">
+        <p class="hint" id="repair-original-note" hidden></p>
+      </figure>
+      <figure id="repair-preview" hidden>
+        <figcaption>Bản sửa đã kiểm</figcaption>
+        <img id="repair-preview-image" alt="Ảnh sản phẩm sau khi tự sửa">
+      </figure>
+    </div>
+    <p id="repair-message" class="hint" role="status" aria-live="polite"></p>
+    <div class="repair-dialog-result" id="repair-details"></div>
+    <footer class="repair-dialog-footer">
+      <a class="button primary" id="repair-download" rel="noreferrer" hidden>Tải bản đã sửa</a>
+    </footer>
+  </dialog>
+
+  <dialog class="repair-dialog" id="view-photo-dialog" aria-labelledby="view-photo-title">
+    <header class="repair-dialog-header">
+      <div>
+        <h2 id="view-photo-title">Xem lại ảnh</h2>
+        <p class="hint" id="view-photo-name"></p>
+      </div>
+      <form method="dialog"><button class="button secondary" type="submit" autofocus>Đóng</button></form>
+    </header>
+    <img class="view-photo-image" id="view-photo-image" alt="Ảnh sản phẩm đã kiểm" referrerpolicy="no-referrer" hidden>
+    <p id="view-photo-message" class="hint" role="status" aria-live="polite"></p>
+    <footer class="repair-dialog-footer" id="view-photo-footer" hidden>
+      <button class="button primary" type="button" id="view-photo-repair">Xem ảnh đã sửa</button>
+    </footer>
+  </dialog>
+
+  <dialog class="repair-dialog switch-dialog" id="switch-dialog" aria-labelledby="switch-title">
+    <header class="repair-dialog-header">
+      <h2 id="switch-title">Đổi lô</h2>
+      <form method="dialog"><button class="button secondary" type="submit" autofocus>Đóng</button></form>
+    </header>
+    <p class="hint">Các lô gần đây trên trình duyệt này.</p>
+    <p id="switch-empty" class="hint" hidden>Chưa có lô khác để mở.</p>
+    <ul class="history-list" id="switch-list"></ul>
+  </dialog>
+
+  <dialog class="repair-dialog photo-edit-dialog" id="photo-edit-dialog" aria-labelledby="photo-edit-title">
+    <form id="photo-edit-form">
+      <h2 id="photo-edit-title"></h2>
+      <p id="photo-edit-note" class="hint"></p>
+      <label id="photo-name-field" for="photo-name">Tên ảnh</label>
+      <input id="photo-name" type="text" maxlength="255">
+      <p id="photo-edit-error" class="hint" role="alert" hidden></p>
+      <div class="photo-edit-actions">
+        <button class="button secondary" id="cancel-photo-edit" type="button">Hủy</button>
+        <button class="button primary" id="save-photo-edit" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="wrap-inner">Seller Photo QC · Workshop FCAJ · Ảnh gốc tự xóa sau 1 ngày, kết quả sau 7 ngày.</div>
+  </footer>
+</body>
+</html>

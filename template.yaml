@@ -1,0 +1,750 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Seller Photo QC - lat 6 (kiem anh, CloudWatch va SNS)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    NoEcho: true
+    MaxLength: 254
+    AllowedPattern: '^[^\s@,]+@[^\s@,]+\.[^\s@,]+$'
+    ConstraintDescription: Nhap email nhan canh bao SNS hop le.
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures:
+      - x86_64
+    Tags:
+      Project: seller-photo-qc
+
+Resources:
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  WebOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-web'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebHeaders:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub '${AWS::StackName}-${AWS::Region}-web'
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: no-referrer
+            Override: true
+          ContentSecurityPolicy:
+            Override: true
+            ContentSecurityPolicy: !Sub >-
+              default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none';
+              img-src 'self' blob: https://spqc-images-${AWS::AccountId}.s3.${AWS::Region}.${AWS::URLSuffix};
+              connect-src 'self'
+              https://*.execute-api.${AWS::Region}.${AWS::URLSuffix}
+              https://*.s3.${AWS::Region}.${AWS::URLSuffix}
+              https://*.auth.${AWS::Region}.amazoncognito.com;
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        Origins:
+          - Id: web
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt WebOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: web
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref WebHeaders
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: ReadOnlyFromThisDistribution
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${WebBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Distribution}'
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt WebBucket.Arn, !Sub '${WebBucket.Arn}/*']
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-sellers'
+      UserPoolTier: ESSENTIALS
+      UsernameAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      UserPoolTags:
+        Project: seller-photo-qc
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      CallbackURLs: [!Sub 'https://${Distribution.DomainName}/']
+      LogoutURLs: [!Sub 'https://${Distribution.DomainName}/']
+      PreventUserExistenceErrors: ENABLED
+
+  SmokeUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub '${AWS::StackName}-cloudshell-smoke'
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: false
+      ExplicitAuthFlows: [ALLOW_ADMIN_USER_PASSWORD_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 10
+      IdTokenValidity: 10
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub 'spqc-${AWS::AccountId}-${AWS::Region}'
+      ManagedLoginVersion: 2
+
+  LoginBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    DependsOn: UserPoolDomain
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientId: !Ref UserPoolClient
+      UseCognitoProvidedValues: true
+
+  ImageDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600 # 14 ngay
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  ImageQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 360
+      MessageRetentionPeriod: 86400 # 1 ngay
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ImageDLQ.Arn
+        maxReceiveCount: 3
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  ImageQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues:
+        - !Ref ImageQueue
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowOnlyThisBucketToNotify
+            Effect: Allow
+            Principal:
+              Service: s3.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt ImageQueue.Arn
+            Condition:
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:s3:::spqc-images-${AWS::AccountId}'
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  ImagesBucket:
+    Type: AWS::S3::Bucket
+    DependsOn: ImageQueuePolicy
+    Properties:
+      BucketName: !Sub 'spqc-images-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Sub 'https://${Distribution.DomainName}']
+            AllowedMethods: [POST, GET]
+            AllowedHeaders: [content-type]
+            MaxAge: 300
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOriginalUploads
+            Status: Enabled
+            Prefix: uploads/
+            ExpirationInDays: 1
+          - Id: DeleteFixedImages
+            Status: Enabled
+            Prefix: fixed/
+            ExpirationInDays: 7
+          - Id: DeleteThumbnails
+            Status: Enabled
+            Prefix: thumbs/
+            ExpirationInDays: 7
+      NotificationConfiguration:
+        QueueConfigurations:
+          - Event: s3:ObjectCreated:*
+            Queue: !GetAtt ImageQueue.Arn
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+
+  ImagesBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ImagesBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt ImagesBucket.Arn
+              - !Sub '${ImagesBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  # Mot bang cho phien, ket qua tung anh va cache Rekognition (ke hoach muc 5.2).
+  # Khong dat ten co dinh: CloudFormation tu dat ten (spqc-Table-...), khong the trung bang co san.
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  DepsLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: !Sub 'spqc-deps-${AWS::Region}'
+      Description: Pillow and numpy for check_image
+      ContentUri: layers/deps/
+      # Mac dinh SAM giu lai ban layer cu (DELETE_SKIPPED); Delete de sam delete don sach
+      RetentionPolicy: Delete
+      CompatibleRuntimes:
+        - python3.13
+      CompatibleArchitectures:
+        - x86_64
+
+  CheckImageFn:
+    Type: AWS::Serverless::Function
+    DependsOn: CheckImageLogGroup
+    Properties:
+      FunctionName: !Sub 'spqc-check-image-${AWS::Region}'
+      CodeUri: src/check_image/
+      Handler: app.lambda_handler
+      Timeout: 60
+      MemorySize: 2048
+      Layers:
+        - !Ref DepsLayer
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          # Phai bang maxReceiveCount cua ImageQueue: lan nhan cuoi thi ghi ERROR truoc khi nem loi
+          MAX_RECEIVES: '3'
+      Policies:
+        - Statement:
+            - Sid: ReadUploadedImages
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub '${ImagesBucket.Arn}/uploads/*'
+            - Sid: CheckMissingUpload
+              Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt ImagesBucket.Arn
+              Condition:
+                StringLike:
+                  s3:prefix: 'uploads/*'
+            - Sid: SaveImageDerivatives
+              Effect: Allow
+              Action: s3:PutObject
+              Resource:
+                - !Sub '${ImagesBucket.Arn}/fixed/*'
+                - !Sub '${ImagesBucket.Arn}/thumbs/*'
+            - Sid: ReadTextAndModerationLabels
+              Effect: Allow
+              Action:
+                - rekognition:DetectText
+                - rekognition:DetectModerationLabels
+              Resource: '*'
+            - Sid: SessionsResultsAndCache
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt Table.Arn
+      Events:
+        ImageQueueEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ImageQueue.Arn
+            BatchSize: 1
+            ScalingConfig:
+              MaximumConcurrency: 2
+            FunctionResponseTypes:
+              - ReportBatchItemFailures
+
+  CheckImageLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/spqc-check-image-${AWS::Region}'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefinitionBody:
+        openapi: '3.0.1'
+        info:
+          title: Seller Photo QC
+          version: '1.0'
+        paths: {}
+      Auth:
+        DefaultAuthorizer: CognitoJwt
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: '$request.header.Authorization'
+            # Luồng admin không cấp scope openid. Hai Lambda vẫn bắt buộc token_use=access.
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${UserPool}'
+              audience: [!Ref UserPoolClient, !Ref SmokeUserPoolClient]
+      CorsConfiguration:
+        AllowOrigins: [!Sub 'https://${Distribution.DomainName}']
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 300
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+      Tags:
+        Project: seller-photo-qc
+
+  CreateSessionFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: create_session.app.lambda_handler
+      Timeout: 10
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref CreateSessionLogGroup
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          IMAGES_BUCKET: !Ref ImagesBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub '${ImagesBucket.Arn}/uploads/*'
+      Events:
+        PostSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sessions
+            Method: POST
+            PayloadFormatVersion: '2.0'
+
+  GetSessionFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: get_session.app.lambda_handler
+      Timeout: 10
+      MemorySize: 256
+      LoggingConfig:
+        LogGroup: !Ref GetSessionLogGroup
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          IMAGES_BUCKET: !Ref ImagesBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:UpdateItem, dynamodb:DeleteItem]
+              Resource: !GetAtt Table.Arn
+            - Effect: Allow
+              Action: [s3:GetObject, s3:DeleteObject]
+              Resource:
+                - !Sub '${ImagesBucket.Arn}/fixed/*'
+                - !Sub '${ImagesBucket.Arn}/thumbs/*'
+                - !Sub '${ImagesBucket.Arn}/uploads/*'
+            - Effect: Allow
+              Action: s3:ListBucket
+              Resource: !GetAtt ImagesBucket.Arn
+              Condition:
+                StringLike:
+                  s3:prefix: ['uploads/*', 'thumbs/*', 'fixed/*']
+      Events:
+        GetSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sessions/{id}
+            Method: GET
+            PayloadFormatVersion: '2.0'
+        RenameSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sessions/{id}
+            Method: PATCH
+            PayloadFormatVersion: '2.0'
+        RenameSessionImage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sessions/{id}/images/{imageId}
+            Method: PATCH
+            PayloadFormatVersion: '2.0'
+        DeleteSessionImage:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /sessions/{id}/images/{imageId}
+            Method: DELETE
+            PayloadFormatVersion: '2.0'
+
+  CreateSessionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/spqc/${AWS::StackName}/create-session'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  GetSessionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/spqc/${AWS::StackName}/get-session'
+      RetentionInDays: 7
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-alerts'
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  AlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      TopicArn: !Ref AlertsTopic
+      Endpoint: !Ref AlertEmail
+
+  AlertsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref AlertsTopic]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublishFromStackAlarms
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref AlertsTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnEquals:
+                aws:SourceArn:
+                  - !Sub 'arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${AWS::StackName}-worker-errors'
+                  - !Sub 'arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${AWS::StackName}-dlq-visible'
+                  - !Sub 'arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${AWS::StackName}-api-5xx'
+                  - !Sub 'arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:${AWS::StackName}-worker-p95'
+
+  WorkerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: AlertsTopicPolicy
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-worker-errors'
+      AlarmDescription: CheckImage co loi chay hoac lan thu lai bi loi trong 5 phut.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref CheckImageFn
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  DlqVisibleAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: AlertsTopicPolicy
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-dlq-visible'
+      AlarmDescription: DLQ co it nhat mot tin dang cho xu ly.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt ImageDLQ.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: AlertsTopicPolicy
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-api-5xx'
+      AlarmDescription: HTTP API tra ve it nhat nam loi phia may chu trong 5 phut.
+      Namespace: AWS/ApiGateway
+      MetricName: '5xx'
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  WorkerDurationAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: AlertsTopicPolicy
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-worker-p95'
+      AlarmDescription: p95 Duration cua CheckImage vuot 20 giay trong mot cua so 10 phut.
+      Namespace: AWS/Lambda
+      MetricName: Duration
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref CheckImageFn
+      ExtendedStatistic: p95
+      EvaluateLowSampleCountPercentile: evaluate
+      Period: 600
+      EvaluationPeriods: 1
+      Threshold: 20000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+      Tags:
+        - Key: Project
+          Value: seller-photo-qc
+
+  MonitoringDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${AWS::StackName}-${AWS::Region}'
+      DashboardBody: !Sub |
+        {
+          "start": "-PT3H",
+          "periodOverride": "inherit",
+          "widgets": [
+            {"type":"alarm","x":0,"y":0,"width":24,"height":3,"properties":{
+              "title":"Trang thai canh bao Seller Photo QC",
+              "alarms":["${WorkerErrorsAlarm.Arn}","${DlqVisibleAlarm.Arn}","${Api5xxAlarm.Arn}","${WorkerDurationAlarm.Arn}"]}},
+            {"type":"metric","x":0,"y":3,"width":12,"height":6,"properties":{
+              "title":"Anh xu ly va anh bi tu choi","region":"${AWS::Region}","period":300,"stat":"Sum",
+              "metrics":[["SellerPhotoQC","ImagesProcessed",{"label":"Da cham QC"}],["SellerPhotoQC","ResultError",{"label":"Bi tu choi khi doc anh"}]],
+              "yAxis":{"left":{"min":0}}}},
+            {"type":"metric","x":12,"y":3,"width":12,"height":6,"properties":{
+              "title":"Ti le Dat / Canh bao / Loi trong so anh da cham","region":"${AWS::Region}","period":300,"stat":"Sum",
+              "metrics":[["SellerPhotoQC","ImagesProcessed",{"id":"total","visible":false}],["SellerPhotoQC","ResultPass",{"id":"pass","visible":false}],
+                ["SellerPhotoQC","ResultWarn",{"id":"warn","visible":false}],["SellerPhotoQC","ResultFail",{"id":"fail","visible":false}],
+                [{"expression":"IF(total>0,100*pass/total)","label":"Dat (%)","id":"passrate"}],
+                [{"expression":"IF(total>0,100*warn/total)","label":"Canh bao (%)","id":"warnrate"}],
+                [{"expression":"IF(total>0,100*fail/total)","label":"Loi (%)","id":"failrate"}]],
+              "yAxis":{"left":{"min":0,"max":100}}}},
+            {"type":"metric","x":0,"y":9,"width":12,"height":6,"properties":{
+              "title":"Thoi gian chay CheckImage (ms)","region":"${AWS::Region}","period":600,
+              "metrics":[["AWS/Lambda","Duration","FunctionName","${CheckImageFn}",{"stat":"p50","label":"p50"}],
+                ["AWS/Lambda","Duration","FunctionName","${CheckImageFn}",{"stat":"p95","label":"p95"}]],
+              "annotations":{"horizontal":[{"label":"Nguong p95 (20 s)","value":20000}]} }},
+            {"type":"metric","x":12,"y":9,"width":12,"height":6,"properties":{
+              "title":"Loi chay Lambda va loi may chu API","region":"${AWS::Region}","period":300,"stat":"Sum",
+              "metrics":[["AWS/Lambda","Errors","FunctionName","${CheckImageFn}",{"label":"CheckImage Errors"}],
+                ["AWS/ApiGateway","5xx","ApiId","${HttpApi}",{"label":"HTTP API 5xx"}]],"yAxis":{"left":{"min":0}}}},
+            {"type":"metric","x":0,"y":15,"width":12,"height":6,"properties":{
+              "title":"Hang doi SQS va DLQ","region":"${AWS::Region}","period":60,"stat":"Maximum",
+              "metrics":[["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${ImageQueue.QueueName}",{"label":"Hang doi chinh: cho xu ly"}],
+                ["AWS/SQS","ApproximateNumberOfMessagesNotVisible","QueueName","${ImageQueue.QueueName}",{"label":"Hang doi chinh: dang xu ly/cho thu lai"}],
+                ["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${ImageDLQ.QueueName}",{"label":"DLQ: tin dang hien"}]],"yAxis":{"left":{"min":0}}}},
+            {"type":"metric","x":12,"y":15,"width":12,"height":6,"properties":{
+              "title":"Rekognition va cache","region":"${AWS::Region}","period":300,"stat":"Sum",
+              "metrics":[["SellerPhotoQC","RekognitionCalls",{"label":"Lan goi API"}],["SellerPhotoQC","CacheHits",{"label":"Lan trung cache"}]],
+              "yAxis":{"left":{"min":0}}}}
+          ]
+        }
+
+Outputs:
+  ImagesBucketName:
+    Description: Bucket anh goc, anh da sua va anh thu nho
+    Value: !Ref ImagesBucket
+  ImageQueueUrl:
+    Description: SQS queue chinh
+    Value: !Ref ImageQueue
+  ImageDLQUrl:
+    Description: SQS dead-letter queue
+    Value: !Ref ImageDLQ
+  CheckImageFunctionName:
+    Description: Lambda xu ly anh
+    Value: !Ref CheckImageFn
+  TableName:
+    Description: Bang DynamoDB phien, ket qua va cache
+    Value: !Ref Table
+  ApiUrl:
+    Description: URL HTTP API Seller Photo QC
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  WebUrl:
+    Value: !Sub 'https://${Distribution.DomainName}/'
+  WebBucketName:
+    Value: !Ref WebBucket
+  WebBucketDomain:
+    Value: !GetAtt WebBucket.RegionalDomainName
+  DistributionId:
+    Value: !Ref Distribution
+  CognitoDomain:
+    Value: !Sub 'https://${UserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+  CognitoClientId:
+    Value: !Ref UserPoolClient
+  SmokeClientId:
+    Value: !Ref SmokeUserPoolClient
+  UserPoolId:
+    Value: !Ref UserPool
+  Region:
+    Value: !Ref AWS::Region
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+  DashboardName:
+    Value: !Ref MonitoringDashboard
+  WorkerErrorsAlarmName:
+    Value: !Ref WorkerErrorsAlarm
+  DlqVisibleAlarmName:
+    Value: !Ref DlqVisibleAlarm
+  Api5xxAlarmName:
+    Value: !Ref Api5xxAlarm
+  WorkerDurationAlarmName:
+    Value: !Ref WorkerDurationAlarm

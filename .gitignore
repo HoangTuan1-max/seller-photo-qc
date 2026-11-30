@@ -1,0 +1,31 @@
+# SAM build output va thu vien Linux tao tren CloudShell
+.aws-sam/
+layers/
+
+# Python cache, venv va ket qua test
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Anh du lieu thu nghiem va file nen lon
+data/
+datasets/
+eval-output/
+*.jpg
+!tools/sample.jpg
+*.jpeg
+*.webp
+*.zip
+*.png
+!so-do/*-preview.png
+
+# Secret/credential: khong dua vao Git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+credentials.*
+**/secrets.*

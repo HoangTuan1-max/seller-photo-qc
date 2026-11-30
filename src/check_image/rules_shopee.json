@@ -1,0 +1,190 @@
+{
+  "version": "shopee-v1",
+  "readDate": "2026-11-26",
+  "note": "Ngưỡng khởi điểm theo kế hoạch bản 1.10 (mục 3.2, 5.5); phải hiệu chỉnh lại bằng ảnh tự chụp. Mỗi quy tắc có messages (lỗi là gì) và advice (cách sửa), cùng khóa và cùng tham số.",
+  "analysis": {
+    "maxEdge": 1024,
+    "edgeFrac": 0.04,
+    "near": 30,
+    "edgeShare": 0.80,
+    "bandRow": 0.50,
+    "bandMax": 0.20,
+    "modelOutlier": 60,
+    "cell": 4,
+    "noise": 0.002,
+    "textCover": 0.15,
+    "flatDist": 12,
+    "flatShare": 0.95,
+    "textPad": 3,
+    "ringRadius": 8,
+    "sharpTopShare": 0.02,
+    "sharpMinPoints": 50,
+    "sharpMinEdge": 9
+  },
+  "rules": {
+    "R01": {
+      "source": "Giới hạn hệ thống (Rekognition chỉ nhận JPEG/PNG)",
+      "messages": {
+        "transparent": "Ảnh PNG có nền trong suốt."
+      },
+      "advice": {
+        "transparent": "Xuất lại ảnh với nền trắng, không để nền trong suốt."
+      }
+    },
+    "R03": {
+      "minShortSide": 500,
+      "source": "Shopee Uni 238",
+      "messages": {
+        "low": "Ảnh quá nhỏ: cạnh ngắn chỉ {short} px, cần từ {min} px."
+      },
+      "advice": {
+        "low": "Chụp lại hoặc dùng ảnh gốc lớn hơn. Phóng to ảnh nhỏ không làm ảnh nét hơn."
+      }
+    },
+    "R04": {
+      "tolerance": 0.02,
+      "source": "Shopee Uni 17353 (09/09/2026)",
+      "messages": {
+        "cover": "Ảnh bìa có tỉ lệ {actual} (ngang : cao), chưa vuông. Shopee yêu cầu ảnh bìa tỉ lệ 1:1.",
+        "other": "Ảnh có tỉ lệ {actual} (ngang : cao), khác tỉ lệ {target} bạn chọn cho các ảnh phụ của lô này."
+      },
+      "advice": {
+        "cover": "Cắt ảnh bìa thành hình vuông, giữ sản phẩm ở giữa khung.",
+        "other": "Cắt ảnh về tỉ lệ {target}. Nếu muốn giữ ảnh như hiện tại, hãy tạo lô mới và chọn tỉ lệ khớp với ảnh ở mục \"Tỉ lệ các ảnh còn lại\" (1:1 hoặc 3:4)."
+      }
+    },
+    "R05": {
+      "fail": 0.25,
+      "warn": 0.35,
+      "calibrated": "30/11/2026 bằng 9 ảnh thật: ảnh nét đo 0,44–1,08; làm mờ 1,5 px còn 0,22–0,30; mờ 2 px hoặc rung tay dưới 0,23.",
+      "source": "Quy định đăng bán, mục C.1.a",
+      "messages": {
+        "fail": "Ảnh bị mờ: điểm nét chỉ {value}, dưới mức tối thiểu {fail} (từ {warn} trở lên mới là nét).",
+        "warn": "Ảnh hơi mờ: điểm nét {value}, cần từ {warn} trở lên mới là nét."
+      },
+      "advice": {
+        "fail": "Chụp lại: giữ máy chắc tay, chạm vào sản phẩm trên màn hình để lấy nét, chụp ở nơi đủ sáng.",
+        "warn": "Nên chụp lại cho nét hơn: giữ máy chắc tay và chạm vào sản phẩm để lấy nét."
+      }
+    },
+    "R06": {
+      "darkP95": 140,
+      "source": "Shopee Uni 238",
+      "messages": {
+        "dark": "Ảnh quá tối: 95% điểm ảnh có độ sáng dưới {limit} (thang 0 đến 255)."
+      },
+      "advice": {
+        "dark": "Chụp lại ở nơi đủ sáng, gần cửa sổ hoặc thêm đèn. Tăng sáng bằng phần mềm thường làm ảnh bị nhiễu."
+      }
+    },
+    "R07": {
+      "whiteMin": 235,
+      "source": "Shopee Uni 238",
+      "messages": {
+        "busy": "Nền ảnh bìa rối, có nhiều màu hoặc nhiều đồ vật.",
+        "solid": "Nền ảnh bìa là một màu nhưng chưa phải màu trắng."
+      },
+      "advice": {
+        "busy": "Chụp lại ảnh bìa trên nền trắng trơn, chỉ để sản phẩm trong khung.",
+        "solid": "Shopee khuyên ảnh bìa dùng nền trắng. Nếu được, chụp lại trên nền trắng."
+      }
+    },
+    "R08": {
+      "batchMin": 0.40,
+      "coverFill": 0.70,
+      "coverLongSide": 0.84,
+      "source": "Quy định đăng bán, mục C.1.b; Shopee Uni 238",
+      "messages": {
+        "cover": "Sản phẩm hơi nhỏ trong ảnh bìa: chiếm {fill}% khung, cạnh dài {long}% (nên từ {minFill}% khung, hoặc cạnh dài từ {minLong}%).",
+        "none": "Không tìm thấy sản phẩm trên nền ảnh bìa.",
+        "batchFail": "Không ảnh nào có sản phẩm chiếm từ {min}% khung ảnh (quy định bắt buộc).",
+        "batchWarn": "Chưa ảnh nào đo được sản phẩm chiếm từ {min}% khung ảnh, và có ảnh hệ thống không đo được."
+      },
+      "advice": {
+        "cover": "Chụp gần hơn hoặc cắt bớt khoảng trống quanh sản phẩm để sản phẩm to hơn trong khung.",
+        "none": "Kiểm tra lại ảnh bìa: sản phẩm cần nổi rõ trên nền, không trùng màu với nền.",
+        "batchFail": "Thêm ít nhất một ảnh chụp cận, sản phẩm chiếm từ {min}% khung trở lên.",
+        "batchWarn": "Tự kiểm tra lô ảnh: cần ít nhất một ảnh có sản phẩm chiếm từ {min}% khung. Nếu chưa có, thêm một ảnh chụp cận."
+      }
+    },
+    "R09": {
+      "minConfidence": 80,
+      "lowConfidence": 50,
+      "ringBackground": 0.80,
+      "source": "Quy định đăng bán, mục C.1.a, B.3.g; Shopee Uni 25191; Shopee Uni 21995, câu 7",
+      "labels": {
+        "phone": "Số điện thoại",
+        "hotline": "Số hotline",
+        "url": "Đường link"
+      },
+      "messages": {
+        "band": "{what} \"{text}\" nằm trong dải màu chèn ở mép ảnh.",
+        "overlay": "{what} \"{text}\" nằm trong ô chữ chèn lên ảnh, tách rời sản phẩm.",
+        "background": "{what} \"{text}\" được chèn lên nền ảnh, ngoài sản phẩm.",
+        "product": "{what} \"{text}\" nằm trên sản phẩm.",
+        "busy": "{what} \"{text}\" nằm trên ảnh nền rối, hệ thống không biết đây là chữ in trên sản phẩm hay chữ chèn thêm.",
+        "keyword": "Ảnh có tên sàn khác hoặc từ khóa liên hệ: \"{text}\"."
+      },
+      "advice": {
+        "band": "Cắt bỏ dải màu có chữ ở mép ảnh, hoặc xóa thông tin liên hệ rồi kiểm lại.",
+        "overlay": "Xóa ô chữ chèn này khỏi ảnh rồi kiểm lại.",
+        "background": "Xóa chữ chèn này khỏi nền ảnh rồi kiểm lại.",
+        "product": "Nếu đây là thông tin của nhà sản xuất in sẵn trên bao bì thì không vi phạm (Shopee Uni 21995, câu 7). Nếu là thông tin của shop thì phải xóa.",
+        "busy": "Nếu đây là thông tin của nhà sản xuất in sẵn trên bao bì thì không vi phạm (Shopee Uni 21995, câu 7). Nếu là chữ của shop chèn thêm thì phải xóa.",
+        "keyword": "Xóa chữ này nếu là thông tin của shop. Nếu chữ in sẵn trên sản phẩm thì có thể giữ."
+      }
+    },
+    "R10": {
+      "minConfidence": 70,
+      "source": "Quy định đăng bán, mục C.1.d–e",
+      "levels": {
+        "Explicit": "FAIL",
+        "Violence": "FAIL",
+        "Visually Disturbing": "FAIL",
+        "Hate Symbols": "FAIL",
+        "Drugs & Tobacco": "WARN",
+        "Alcohol": "WARN",
+        "Gambling": "WARN",
+        "Rude Gestures": "WARN",
+        "Swimwear or Underwear": "INFO",
+        "Non-Explicit Nudity of Intimate parts and Kissing": "INFO"
+      },
+      "defaultLevel": "WARN",
+      "messages": {
+        "label": "Ảnh có thể chứa nội dung thuộc nhóm \"{category}\" (nhãn {label}, độ tin cậy {confidence}%)."
+      },
+      "advice": {
+        "label": "Xem lại ảnh. Nếu đúng là nội dung này, hãy thay bằng ảnh khác; nếu hệ thống nhận nhầm thì bỏ qua."
+      }
+    },
+    "R11": {
+      "maxDistance": 5,
+      "source": "Chất lượng tin đăng",
+      "messages": {
+        "duplicate": "Ảnh {first} và ảnh {second} gần như giống hệt nhau."
+      },
+      "advice": {
+        "duplicate": "Giữ một ảnh, thay ảnh còn lại bằng góc chụp khác: mặt sau, cận chi tiết hoặc ảnh đang dùng sản phẩm."
+      }
+    },
+    "R12": {
+      "source": "Bảo vệ người bán",
+      "messages": {
+        "gps": "Ảnh có lưu tọa độ GPS nơi chụp, có thể lộ địa chỉ của bạn."
+      },
+      "advice": {
+        "gps": "Xóa thông tin vị trí trước khi đăng: tắt vị trí khi chia sẻ ảnh, hoặc xóa vị trí trong phần thông tin ảnh trên điện thoại."
+      }
+    },
+    "R13": {
+      "minDpi": 72,
+      "source": "Shopee Uni 238",
+      "messages": {
+        "low": "Độ phân giải in ghi trong ảnh là {dpi} dpi, dưới {min} dpi."
+      },
+      "advice": {
+        "low": "Thường không ảnh hưởng khi xem trên điện thoại. Nếu muốn, xuất lại ảnh với {min} dpi trở lên."
+      }
+    }
+  }
+}
