@@ -4,6 +4,9 @@
   "note": "Ngưỡng khởi điểm theo kế hoạch bản 1.10 (mục 3.2, 5.5); phải hiệu chỉnh lại bằng ảnh tự chụp. Mỗi quy tắc có messages (lỗi là gì) và advice (cách sửa), cùng khóa và cùng tham số.",
   "analysis": {
     "maxEdge": 1024,
+    "cropCheckEdge": 384,
+    "cropColorDistance": 8,
+    "cropOccupiedShare": 0.10,
     "edgeFrac": 0.04,
     "near": 30,
     "edgeShare": 0.80,

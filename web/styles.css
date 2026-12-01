@@ -392,6 +392,10 @@ button.result-thumb { cursor: pointer; }
 .repair-comparison { display: flex; flex-wrap: wrap; gap: .8rem; }
 .repair-comparison figure { flex: 1 1 14rem; min-width: 0; margin: 1rem 0 0; }
 .repair-comparison figcaption { margin-bottom: .4rem; color: var(--text-2); font-weight: 700; }
+.crop-preview { position: relative; }
+.crop-preview img { display: block; }
+#crop-frame { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); pointer-events: none; filter: drop-shadow(0 0 1px black); }
+#crop-frame:not([viewBox]), .crop-preview img[hidden] + svg { display: none; }
 .repair-comparison img {
   width: 100%; max-height: min(42vh, 360px); aspect-ratio: 4 / 3; object-fit: contain;
   background: var(--bg); border: 2px solid var(--line); border-radius: var(--radius-sm);

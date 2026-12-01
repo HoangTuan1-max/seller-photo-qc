@@ -170,7 +170,10 @@
     <div class="repair-comparison" id="repair-comparison">
       <figure id="repair-original" hidden>
         <figcaption id="repair-original-label">Ảnh gốc</figcaption>
-        <img id="repair-original-image" alt="Ảnh sản phẩm trước khi sửa" referrerpolicy="no-referrer">
+        <div class="crop-preview">
+          <img id="repair-original-image" alt="Ảnh sản phẩm trước khi sửa" referrerpolicy="no-referrer">
+          <svg id="crop-frame" aria-hidden="true"><rect fill="none" stroke="white" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+        </div>
         <p class="hint" id="repair-original-note" hidden></p>
       </figure>
       <figure id="repair-preview" hidden>

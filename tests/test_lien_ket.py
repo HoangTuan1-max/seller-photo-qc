@@ -27,7 +27,6 @@ import app as worker
 from create_session import app as create
 from get_session import app as get
 from get_session.mutations import save_list
-from synth import needs_font
 from test_app import FakeRekognition, jpeg, product_with_phone
 
 REGION, BUCKET, TABLE = "ap-southeast-2", "spqc-images-123456789012", "spqc-Table-LIENKET"
@@ -125,7 +124,6 @@ def drain_queue(env):
 
 
 # ---------------------------------------------------------------- luồng đầu-cuối
-@needs_font
 def test_post_tai_anh_s3_sqs_check_image_get(aws):
     im, line = product_with_phone()          # SĐT chèn ở góc: R09 Lỗi; sản phẩm 24%: R08
     aws.rek.lines = [line]

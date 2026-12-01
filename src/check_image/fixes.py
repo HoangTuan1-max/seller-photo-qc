@@ -3,6 +3,7 @@
 import math
 from io import BytesIO
 
+import numpy as np
 from PIL import Image
 
 import checks
@@ -56,6 +57,30 @@ def map_text(detections, source_size, box):
                 "Width": (x2 - x1) / w, "Height": (y2 - y1) / h,
             }}})
     return mapped
+
+
+def crop_edges_clear(image, box, settings):
+    """Chỉ cắt qua nền. Mặt hộp sáng có thể lọt khỏi khung sản phẩm do R08 đo."""
+    small = checks.analysis_image(image, settings["cropCheckEdge"])
+    pixels = np.asarray(small, dtype=np.float32)
+    model = checks.background_model(pixels, settings)
+    different = np.linalg.norm(pixels - model, axis=-1) >= settings["cropColorDistance"]
+    w, h = small.size
+    left, top, right, bottom = box
+    x1 = min(w - 1, left * w // image.width)
+    y1 = min(h - 1, top * h // image.height)
+    x2 = max(x1 + 1, math.ceil(right * w / image.width))
+    y2 = max(y1 + 1, math.ceil(bottom * h / image.height))
+    cuts = []
+    if left > 0:
+        cuts.append(different[y1:y2, x1])
+    if right < image.width:
+        cuts.append(different[y1:y2, x2 - 1])
+    if top > 0:
+        cuts.append(different[y1, x1:x2])
+    if bottom < image.height:
+        cuts.append(different[y2 - 1, x1:x2])
+    return all(edge.mean() < settings["cropOccupiedShare"] for edge in cuts)
 
 
 def pad_image(image, units, limit, color):
@@ -118,7 +143,7 @@ def make_fix(image, original, *, is_cover, target_ratio, text, labels, max_edge)
 
     if requested & {"R04", "R08"}:
         box = crop_box(image.size, metrics["productBox"], units, minimum)
-        if box:
+        if box and crop_edges_clear(image, box, rules["analysis"]):
             crop = image.crop(box)
             scale = min(crop.width // units[0], max_edge // max(units))
             output_size = (scale * units[0], scale * units[1])
@@ -157,6 +182,8 @@ def make_fix(image, original, *, is_cover, target_ratio, text, labels, max_edge)
         state = "PARTIAL" if score[0] or score[1] or solved != requested else "FIXED"
         summary = {"state": state, "method": method, "findings": result["findings"],
                    "metrics": {key: measured[key] for key in ("width", "height", "fill")}}
+        if method == "CROP":
+            summary["cropFrame"] = list(box)
         if best is None or score < best[0]:
             best = score, jpeg, summary
     return None if best is None else (best[1], best[2])

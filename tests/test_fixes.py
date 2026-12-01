@@ -23,10 +23,26 @@ def test_cover_crop_preserves_product_and_checks_the_new_frame():
     assert {"R04", "R08"} <= {f["rule"] for f in original["findings"]}
     data, fix = repair(image, original)
     assert fix["state"] == "FIXED" and fix["method"] == "CROP"
+    x1, y1, x2, y2 = fix["cropFrame"]
+    assert x1 <= 350 and y1 <= 225 and x2 >= 850 and y2 >= 675
     assert fix["metrics"]["fill"] > original["metrics"]["fill"]
     with Image.open(io.BytesIO(data)) as jpeg:
         assert jpeg.width == jpeg.height >= 500
         assert sum(np.asarray(jpeg)[:, :, 0].ravel() < 100) >= 500 * 450 * .98
+
+
+def test_crop_keeps_light_box_around_dark_label():
+    image = Image.new("RGB", (1500, 1000), (252,) * 3)
+    image.paste((240,) * 3, (130, 150, 1370, 850))
+    image.paste((54, 97, 158), (510, 285, 990, 715))
+    data, fix = repair(image, qc(image))
+    assert fix["method"] == "PAD" and fix["state"] == "PARTIAL"
+    assert "cropFrame" not in fix
+    with Image.open(io.BytesIO(data)) as jpeg:
+        assert jpeg.size == (1500, 1500)
+        # Hai đầu hộp còn trong ảnh sau khi đệm 250 px phía trên.
+        for x in (135, 1365):
+            assert abs(jpeg.getpixel((x, 700))[0] - 240) <= 2
 
 
 def test_padding_keeps_busy_background_and_does_not_fake_resolution_or_brightness():

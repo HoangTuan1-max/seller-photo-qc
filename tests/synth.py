@@ -1,15 +1,9 @@
 """Ảnh tổng hợp cho pytest, dựng giống các ca trong ra-soat/test_v13.py, test_v17.py, test_v19.py."""
 
-import os
-
 import numpy as np
-import pytest
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import checks
-
-FONT = "C:/Windows/Fonts/arialbd.ttf"
-needs_font = pytest.mark.skipif(not os.path.exists(FONT), reason="cần font Arial Bold để vẽ chữ")
 
 W = H = 1200
 BROWN, LINE = (150, 105, 70), (130, 90, 60)
@@ -28,7 +22,7 @@ def box_product(im, rect, fill=BROWN, line=LINE):
 
 
 def font(size):
-    return ImageFont.truetype(FONT, size)
+    return ImageFont.load_default(size=size)
 
 
 def text(im, xy, s, size, fill):

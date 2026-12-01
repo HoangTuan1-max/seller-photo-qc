@@ -11,10 +11,8 @@ from PIL import Image, ImageDraw
 
 import batch_rules
 import checks
-from synth import (BROWN, P, blank, blur, box_product, font, levels, lit_bg, motion, needs_font,
+from synth import (BROWN, P, blank, blur, box_product, font, levels, lit_bg, motion,
                    noisy, run, text)
-
-pytestmark = needs_font
 
 
 # ---------------------------------------------------------------- 12 ca của test_v13 (đo lại ở test_v17)

@@ -12,9 +12,8 @@ from botocore.exceptions import ClientError
 from PIL import Image
 
 import app
-from synth import P, blank, box_product, needs_font, text
+from synth import P, blank, box_product, text
 
-pytestmark = needs_font
 SESSION, USER = "s1", "user-a"
 
 

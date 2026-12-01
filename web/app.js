@@ -302,6 +302,11 @@ function repairStatus(fix) {
   if (!Array.isArray(fix.findings)) return element('span', 'Chưa có kết quả kiểm lại', 'chip warn');
   const hasError = fix.findings.some(finding => finding.level === 'FAIL');
   const passed = fix.state === 'FIXED' && fix.findings.every(finding => finding.level === 'INFO');
+  if (passed && fix.method === 'CROP') {
+    return fix.cropFrame
+      ? element('span', 'Đạt các mục đã đo', 'chip pass')
+      : element('span', 'Cần kiểm tra khung cắt', 'chip warn');
+  }
   return element('span', passed ? 'Bản sửa đạt' : 'Bản sửa chưa đạt',
     `chip ${passed ? 'pass' : hasError ? 'fail' : 'warn'}`);
 }
@@ -317,6 +322,23 @@ function renderRepairDetails(image) {
   const operation = method[fix.method] || 'Đã tạo bản sửa';
   const resized = Number.isFinite(width) && Number.isFinite(height);
   detail.replaceChildren(heading, element('p', resized ? `${operation} · ${width} × ${height} px` : operation, 'hint'));
+  const frame = $('crop-frame');
+  frame.removeAttribute('viewBox');
+  if (fix.method === 'CROP') {
+    const { width: w, height: h } = image.metrics || {};
+    const box = fix.cropFrame;
+    if (Array.isArray(box) && box.length === 4 && box.every(Number.isFinite) &&
+        box[0] >= 0 && box[1] >= 0 && box[2] <= w && box[3] <= h && box[2] > box[0] && box[3] > box[1]) {
+      frame.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      const rect = frame.querySelector('rect');
+      for (const [key, value] of Object.entries({ x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] })) {
+        rect.setAttribute(key, value);
+      }
+    }
+    detail.append(element('p', 'Trước khi đăng, xem lại bản cắt để chắc rằng toàn bộ sản phẩm còn trong ảnh.', 'hint repair-note'));
+  } else if (fix.method === 'PAD' && findings.some(f => ['R03', 'R05', 'R06', 'R07'].includes(f.rule))) {
+    detail.append(element('p', 'Viền đệm chỉ chỉnh tỉ lệ. Kết quả giữ các cảnh báo về chất lượng phần ảnh gốc.', 'hint repair-note'));
+  }
   if (Array.isArray(fix.findings) && image.findings?.some(finding => finding.rule === 'R04') &&
       !findings.some(finding => finding.rule === 'R04')) {
     const ratio = width === height && resized ? ' 1:1' : resized && width * 4 === height * 3 ? ' 3:4' : '';
@@ -461,6 +483,14 @@ function render(data) {
   const delayed = new Set((data.missingImages || []).map(image => image.imageId));
   const done = data.status === 'DONE';
   const failed = data.images.filter(image => image.status === 'PENDING' && current.failedUploads?.has(image.imageId));
+  if (current.failedUploads?.size > failed.length) {
+    // Kết quả máy chủ đến muộn hoặc ảnh đã xóa thì bỏ lỗi tải lưu trên máy.
+    current.failedUploads = new Set(failed.map(image => image.imageId));
+    updateHistory(current.id, { failedUploads: [...current.failedUploads] });
+  }
+  $('upload-errors').hidden = failed.length === 0;
+  $('upload-errors').textContent = failed.length
+    ? `Chưa tải được: ${failed.map(image => image.fileName).join(', ')}. Tạo lô mới để gửi lại.` : '';
   const allFailed = failed.length > 0 && failed.length === data.imageCount;
   $('progress-label').textContent = done ? 'Đã kiểm xong' :
     allFailed ? 'Tải ảnh thất bại' :
@@ -750,6 +780,7 @@ function displayResults(count = 1) {
   screen('results');
   if (historyCover) URL.revokeObjectURL(historyCover);
   const previous = readHistory().find(item => item.id === current?.id);
+  current.failedUploads = new Set(Array.isArray(previous?.failedUploads) ? previous.failedUploads : []);
   historyCover = previous?.thumb ? thumbnailUrl(previous.thumb) : undefined;
   $('current-batch-name').textContent = previous?.name || 'Lô ảnh';
   $('rename-batch').hidden = true;
@@ -880,8 +911,10 @@ async function submit(event) {
           uploaded++;
         }
         catch {
+          if (signal.aborted) return;
           failures.push(file.name);
           failedUploads.add(upload.imageId);
+          updateHistory(created.sessionId, { failedUploads: [...failedUploads] });
         }
         if (signal.aborted) return;
         $('progress-count').textContent = `${uploaded}/${photos.length} ảnh đã tải`;
