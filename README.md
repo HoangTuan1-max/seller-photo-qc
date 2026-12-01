@@ -5,7 +5,7 @@ A serverless web app on AWS that checks product photos against Shopee's listing 
 - Live demo: https://d3fe1ykemmnhkq.cloudfront.net/ (sign-in required; new users can create a free account)
 - Report (Workshop): https://hoangtuan1-max.github.io/fcaj-report/
 
-Commit `5753a6ab` contains the 6l workshop release.
+Commit `fd7eccae` contains package 6m, the version running on the live demo. The first workshop release (6l) is commit `d27158cb`.
 
 ## How it works
 
@@ -24,10 +24,10 @@ Browser → CloudFront and S3 (static web) → Cognito sign-in (authorization co
 
 ## Deploy
 
-To reproduce the 6l workshop in AWS CloudShell (Sydney), run:
+To reproduce the live version (6m) in AWS CloudShell (Sydney), run:
 
 ```bash
-git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach 5753a6ab && bash tools/run-sydney.sh
+git clone https://github.com/HoangTuan1-max/seller-photo-qc.git && cd seller-photo-qc && git checkout --detach fd7eccae && bash tools/run-sydney.sh
 ```
 
 To deploy another local version, run `bash tools/run-sydney.sh` from its project root. The script builds the numpy and Pillow layer, asks for the email that receives alerts, deploys the stack `spqc`, publishes the web files and runs a smoke test. See `tools/SYDNEY.md` for testing the monitoring and for clean-up.
