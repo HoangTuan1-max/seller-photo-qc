@@ -44,3 +44,7 @@ pytest
 ## Tiếng Việt
 
 Seller Photo QC là web app serverless trên AWS, kiểm tra ảnh sản phẩm theo quy định đăng bán của Shopee, sửa các lỗi cơ học và kiểm lại bản sửa. Dự án Workshop cuối khóa FCAJ, làm một mình, chạy ở Region Sydney. Cách triển khai: mở AWS CloudShell ở Sydney, lấy mã nguồn bằng lệnh Git ở mục Deploy rồi chạy script từ gốc dự án; hướng dẫn vận hành và dọn dẹp nằm ở `tools/SYDNEY.md`.
+
+## Author
+
+Hoàng Đức Tuấn ([HoangTuan1-max](https://github.com/HoangTuan1-max)), FCAJ 2026.
